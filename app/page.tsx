@@ -7,6 +7,7 @@ export const metadata: Metadata = {
 };
 
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Header } from "@/components/Header";
 import { PerformanceCard, type Performance } from "@/components/PerformanceCard";
 import { createClient as createPublicSupabaseClient } from "@supabase/supabase-js";
@@ -210,6 +211,8 @@ export default async function HomePage() {
       },
     }
   );
+  // Do not serve a pre-rendered membership notice across midnight in Japan.
+  await connection();
   const today = getJapanDateParts();
   const currentMonth = today.iso.slice(0, 7);
 
@@ -467,22 +470,33 @@ export default async function HomePage() {
         </div>
 
         <div className="actions">
+          {today.year < 2027 && (
+            <>
+              <a
+                className="btn primary"
+                href="https://select-type.com/member/login/?mi=kugQA_2_3CY&w_flg=0"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                会員限定予約
+              </a>
+              <a
+                className="btn"
+                href="https://gekidanhanafubuki.amebaownd.com"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                劇団花吹雪ファンクラブ
+              </a>
+            </>
+          )}
           <a
-            className="btn primary"
-            href="https://select-type.com/member/login/?mi=kugQA_2_3CY&w_flg=0"
+            className={today.year < 2027 ? "btn" : "btn primary"}
+            href="https://sites.google.com/view/gekidanhanafubuki/%E3%83%9B%E3%83%BC%E3%83%A0?authuser=0"
             target="_blank"
             rel="noopener noreferrer"
           >
-            会員限定予約
-          </a>
-
-          <a
-            className="btn"
-            href="https://gekidanhanafubuki.amebaownd.com"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            劇団花吹雪ファンクラブ
+            {today.year < 2027 ? "2027年からの予約・友の会はこちら" : "予約・友の会はこちら"}
           </a>
         </div>
       </section>
