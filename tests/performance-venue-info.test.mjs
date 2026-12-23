@@ -2,6 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
+import { PERFORMANCE_VENUES } from "../lib/performance-venues.ts";
+
+test("2027年3月のゆ〜ぽっぽに指定の月間案内がある", () => {
+  const venue = PERFORMANCE_VENUES["2027-03"];
+  assert.equal(venue?.name, "スーパー銭湯 ゆ〜ぽっぽ");
+  assert.deepEqual(venue.specialDates, [
+    "3月1日　初日",
+    "3月10日・24日・25日　休演",
+    "3月28日　千穐楽（昼の部のみ）",
+    "基本、平日・日曜日は昼一回＋追加ショー",
+    "土曜日のみ昼夜公演",
+  ]);
+});
 
 test("公演先情報を9月から12月まで持つ", async () => {
   assert.equal(
