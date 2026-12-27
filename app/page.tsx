@@ -2,8 +2,8 @@ export const metadata: Metadata = {
   title: { absolute: "劇団花吹雪｜桜春之丞｜大衆演劇 公式サイト" },
   description: "劇団花吹雪の公式サイト。座長 桜春之丞を中心に、公演予定・劇団員・お知らせ・写真など最新情報をご案内します。",
   alternates: { canonical: "/" },
-  openGraph: { type:"website", locale:"ja_JP", url:"/", siteName:"劇団花吹雪", title:"劇団花吹雪 公式サイト｜大衆演劇｜桜春之丞・櫻京之介", description:"劇団花吹雪の公式サイト。大衆演劇の公演予定、本日の演目、劇団員、芝居・舞踊演目、お知らせを掲載しています。座長 桜春之丞・櫻京之介。", images:[{url:"/opengraph-image",width:1200,height:630,alt:"劇団花吹雪"}] },
-  twitter: { card:"summary_large_image", title:"劇団花吹雪 公式サイト｜大衆演劇｜桜春之丞・櫻京之介", description:"劇団花吹雪の公式サイト。大衆演劇の公演予定、本日の演目、劇団員、芝居・舞踊演目、お知らせを掲載しています。座長 桜春之丞・櫻京之介。", images:["/opengraph-image"] },
+  openGraph: { type:"website", locale:"ja_JP", url:"/", siteName:"劇団花吹雪", title:"劇団花吹雪 公式サイト｜大衆演劇｜桜春之丞", description:"劇団花吹雪の公式サイト。大衆演劇の公演予定、本日の演目、劇団員、芝居・舞踊演目、お知らせを掲載しています。座長 桜春之丞。", images:[{url:"/opengraph-image",width:1200,height:630,alt:"劇団花吹雪"}] },
+  twitter: { card:"summary_large_image", title:"劇団花吹雪 公式サイト｜大衆演劇｜桜春之丞", description:"劇団花吹雪の公式サイト。大衆演劇の公演予定、本日の演目、劇団員、芝居・舞踊演目、お知らせを掲載しています。座長 桜春之丞。", images:["/opengraph-image"] },
 };
 
 import type { Metadata } from "next";
@@ -11,7 +11,7 @@ import { connection } from "next/server";
 import { Header } from "@/components/Header";
 import { PerformanceCard, type Performance } from "@/components/PerformanceCard";
 import { createClient as createPublicSupabaseClient } from "@supabase/supabase-js";
-import { getJapanDateParts } from "@/lib/date";
+import { getJapanDateParts, formatNewsDate, getFeaturedVenueMonth } from "@/lib/date";
 
 import { NextPerformanceNotice } from "@/components/NextPerformanceNotice";
 import {
@@ -216,7 +216,7 @@ export default async function HomePage() {
   const today = getJapanDateParts();
   const currentMonth = today.iso.slice(0, 7);
 
-  const [{ data: todayData }, { data: upcomingData }, { data: members }, { data: newsData }, { data: galleryData }, currentVenue] = await Promise.all([
+  const [{ data: todayData }, { data: upcomingData }, { data: members }, { data: newsData }, { data: galleryData }, currentMonthVenue] = await Promise.all([
     supabase
       .from("performances")
       .select("id,performance_date,venue_name,session_type,event_name,play_title,last_show_title,night_show_title")
@@ -258,6 +258,10 @@ export default async function HomePage() {
           .filter((performance) => performance.performance_date > today.iso)
           .sort((a, b) => a.performance_date.localeCompare(b.performance_date))
           .slice(0, 5);
+  const venueMonth = getFeaturedVenueMonth(today.iso, Boolean(todayPerformance), upcoming[0]?.performance_date);
+  const currentVenue = venueMonth === currentMonth
+    ? currentMonthVenue
+    : await getPerformanceVenueForMonth(venueMonth, supabase);
   const currentVenueEntries = getVenueInfoEntries(currentVenue);
 
   const castMembers = (
@@ -322,7 +326,7 @@ export default async function HomePage() {
               <h1>劇団花吹雪</h1>
               <HeroTitleMark />
             </div>
-            <p className="lead">劇団花吹雪の公式サイト。座長 桜春之丞・櫻京之介を中心に、華やかな舞踊と人の情を描く芝居をお届けします。</p>
+            <p className="lead">劇団花吹雪の公式サイト。座長 桜春之丞を中心に、華やかな舞踊と人の情を描く芝居をお届けします。</p>
             <div className="actions">
               <a className="btn primary" href="#today">本日の公演</a>
               <a className="btn" href="/performances">公演予定</a>
@@ -365,10 +369,10 @@ export default async function HomePage() {
         <section className="section" id="monthly-venue">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">THIS MONTH</p>
-              <h2>今月の公演情報</h2>
+              <p className="eyebrow">{venueMonth === currentMonth ? "THIS MONTH" : "NEXT VENUE"}</p>
+              <h2>{venueMonth === currentMonth ? "今月の公演情報" : "次回の公演情報"}</h2>
             </div>
-            <a className="text-link" href={`/performances#month-${currentMonth}`}>月間予定を見る →</a>
+            <a className="text-link" href={`/performances#month-${venueMonth}`}>月間予定を見る →</a>
           </div>
 
           {currentVenueEntries.length > 0 ? (
@@ -454,7 +458,7 @@ export default async function HomePage() {
             </div>
           ) : (
             <div className="empty-state">
-              今月の会場情報は公演予定ページでご案内しています。
+              会場情報は公演予定ページでご案内しています。
             </div>
           )}
         </section>
@@ -517,7 +521,7 @@ export default async function HomePage() {
                 <small>{item.category || "お知らせ"}</small>
                 <h3>{item.title}</h3>
                 {item.published_at ? (
-                  <p>{String(item.published_at).slice(0, 10).replaceAll("-", ".")}</p>
+                  <p>{formatNewsDate(item.published_at)}</p>
                 ) : null}
               </article>
             ))}
