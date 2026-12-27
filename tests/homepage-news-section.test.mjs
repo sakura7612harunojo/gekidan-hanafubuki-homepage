@@ -15,3 +15,12 @@ test("トップページにお知らせ一覧へのリンクを表示する", ()
   assert.match(home, /href=["']\/news["']/);
   assert.match(home, /お知らせ一覧を見る/);
 });
+
+import { formatNewsDate } from "../lib/date.ts";
+
+test("お知らせの掲載日時を日本時間の日付として表示する", () => {
+  assert.equal(formatNewsDate("2026-12-25T15:09:10.049306+00:00"), "2026.12.26");
+  assert.equal(formatNewsDate("2026-12-25T14:59:59Z"), "2026.12.25");
+  assert.match(home, /formatNewsDate\(item.published_at\)/);
+  assert.match(readFileSync("app/news/page.tsx", "utf8"), /formatNewsDate\(item.published_at\)/);
+});
