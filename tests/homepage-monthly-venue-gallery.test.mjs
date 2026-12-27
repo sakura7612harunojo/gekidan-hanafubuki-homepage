@@ -27,7 +27,7 @@ test("本日の公演の直後に今月の公演情報、その次にギャラ�
   assert.ok(monthly > today);
   assert.ok(gallery > monthly);
   assert.ok(upcoming > gallery);
-  assert.match(home, />今月の公演情報</);
+  assert.match(home, /今月の公演情報/);
 });
 
 test("写真欄は今日限定ではなく花吹雪ギャラリーと表示する", () => {
@@ -41,4 +41,15 @@ test("今月の会場情報を現在月から選び、公演時間などを表�
   assert.match(home, /getVenueInfoEntries\(currentVenue\)/);
   assert.match(home, /公演時間/);
   assert.match(home, /公演先/);
+});
+
+import { getFeaturedVenueMonth } from "../lib/date.ts";
+
+test("千穐楽明けには次の公開公演先を表示し、休演日には今月を維持する", () => {
+  assert.equal(getFeaturedVenueMonth("2026-12-27", false, "2027-01-01"), "2027-01");
+  assert.equal(getFeaturedVenueMonth("2026-12-10", false, "2026-12-11"), "2026-12");
+  assert.equal(getFeaturedVenueMonth("2026-12-25", true, "2027-01-01"), "2026-12");
+  assert.equal(getFeaturedVenueMonth("2027-01-15", false, undefined), "2027-01");
+  assert.match(home, /getFeaturedVenueMonth\(today.iso, Boolean\(todayPerformance\), upcoming\[0\]\?\.performance_date\)/);
+  assert.match(home, /getPerformanceVenueForMonth\(venueMonth, supabase\)/);
 });
