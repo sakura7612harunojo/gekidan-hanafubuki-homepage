@@ -30,3 +30,13 @@ export function formatPerformanceDate(value: string) {
     display: `${month}月${day}日（${weekday}）`,
   };
 }
+
+export function formatNewsDate(timestamp: string) {
+  return getJapanDateParts(new Date(timestamp)).iso.replaceAll("-", ".");
+}
+
+export function getFeaturedVenueMonth(today: string, hasTodayPerformance: boolean, nextPerformanceDate?: string) {
+  const currentMonth = today.slice(0, 7);
+  const nextMonth = nextPerformanceDate?.slice(0, 7);
+  return !hasTodayPerformance && nextMonth && nextMonth > currentMonth ? nextMonth : currentMonth;
+}
