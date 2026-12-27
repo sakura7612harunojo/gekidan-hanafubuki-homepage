@@ -8,6 +8,7 @@ export const metadata: Metadata = {
 
 import type { Metadata } from "next";
 import { Header } from "@/components/Header";
+import { formatNewsDate } from "@/lib/date";
 import { createClient as createPublicSupabaseClient } from "@supabase/supabase-js";
 
 export const revalidate = 60;
@@ -68,7 +69,7 @@ export default async function NewsPage() {
 
                   {item.published_at ? (
                     <p>
-                      {String(item.published_at).slice(0, 10).replaceAll("-", ".")}
+                      {formatNewsDate(item.published_at)}
                     </p>
                   ) : null}
 
