@@ -7,7 +7,7 @@ test("トップページの検索タイトルで公式サイトと座長名を�
 
   assert.match(
     source,
-    /劇団花吹雪 公式サイト｜大衆演劇｜桜春之丞・櫻京之介/
+    /劇団花吹雪 公式サイト｜大衆演劇｜桜春之丞/
   );
 });
 
@@ -16,7 +16,8 @@ test("トップページ本文に公式サイト説明がある", () => {
 
   assert.match(source, /劇団花吹雪の公式サイト/);
   assert.match(source, /桜春之丞/);
-  assert.match(source, /櫻京之介/);
+  assert.doesNotMatch(source, /櫻京之介/);
+  assert.doesNotMatch(readFileSync("app/layout.tsx", "utf8"), /櫻京之介/);
 });
 
 test("WebSite構造化データがある", () => {
