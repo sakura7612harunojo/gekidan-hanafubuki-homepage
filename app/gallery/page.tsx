@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { Header } from "@/components/Header";
 import { FanPhotoSubmitForm } from "@/components/FanPhotoSubmitForm";
 import { createClient as createPublicSupabaseClient } from "@supabase/supabase-js";
@@ -109,13 +110,16 @@ export default async function GalleryPage() {
                     className="card"
                     style={{ overflow: "hidden" }}
                   >
-                    <img
+                    <Image
                       src={imageUrl}
                       alt={photo.title || "劇団花吹雪 写真"}
+                      width={360}
+                      height={270}
                       loading="lazy"
                       style={{
                         display: "block",
                         width: "100%",
+                        height: "auto",
                         aspectRatio: "4 / 3",
                         objectFit: "contain",
                         background: "#000",
