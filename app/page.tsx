@@ -200,6 +200,25 @@ const organizationJsonLd = {
   },
 };
 
+function getSpecialEventTitle(eventName: string | null) {
+  return (eventName ?? "")
+    .split(/[／/\n]+/)
+    .map((part) => part.trim())
+    .filter((part) => /祭|誕生日|正月|記念|周年|イベント|レビュー/.test(part) && !/^ゲスト[：:]/.test(part))
+    .join("／");
+}
+
+function getNextMonthStart(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, monthNumber, 1)).toISOString().slice(0, 10);
+}
+
+function formatEventDate(date: string) {
+  return new Intl.DateTimeFormat("ja-JP", {
+    month: "long", day: "numeric", weekday: "short", timeZone: "Asia/Tokyo",
+  }).format(new Date(date + "T00:00:00+09:00"));
+}
+
 export default async function HomePage() {
   const supabase = createPublicSupabaseClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -263,6 +282,20 @@ export default async function HomePage() {
     ? currentMonthVenue
     : await getPerformanceVenueForMonth(venueMonth, supabase);
   const currentVenueEntries = getVenueInfoEntries(currentVenue);
+
+  const { data: eventData } = await supabase
+    .from("performances")
+    .select("id,performance_date,venue_name,session_type,event_name,last_show_title")
+    .eq("is_public", true)
+    .gte("performance_date", venueMonth + "-01")
+    .gte("performance_date", today.iso)
+    .lt("performance_date", getNextMonthStart(venueMonth))
+    .neq("session_type", "休演")
+    .not("event_name", "is", null)
+    .order("performance_date");
+  const specialEvents = (eventData ?? [])
+    .map((performance) => ({ ...performance, eventTitle: getSpecialEventTitle(performance.event_name) }))
+    .filter((performance) => performance.eventTitle.length > 0);
 
   const castMembers = (
     (members && members.length > 0)
@@ -330,6 +363,7 @@ export default async function HomePage() {
             <div className="actions">
               <a className="btn primary" href="#today">本日の公演</a>
               <a className="btn" href="/performances">公演予定</a>
+              <a className="btn" href="#events">イベント情報</a>
             </div>
           </div>
         </section>
@@ -365,6 +399,33 @@ export default async function HomePage() {
               <div>※終演時間は公演内容により異なります。</div>
             </div>
 </section>
+
+        <section className="section" id="events">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">EVENTS</p>
+              <h2>イベント情報</h2>
+              <p>{Number(venueMonth.slice(0, 4))}年{Number(venueMonth.slice(5))}月</p>
+            </div>
+            <a className="text-link" href={`/performances#month-${venueMonth}`}>月間予定を見る →</a>
+          </div>
+          {specialEvents.length > 0 ? (
+            <div className="grid">
+              {specialEvents.map((event) => (
+                <article className="card" key={event.id}>
+                  <time dateTime={event.performance_date}>{formatEventDate(event.performance_date)}</time>
+                  <h3>{event.eventTitle}</h3>
+                  {event.eventTitle.includes("七日正月") && event.last_show_title ? (
+                    <p>{event.last_show_title}</p>
+                  ) : null}
+                  <p>{event.venue_name}</p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="empty-state">イベント情報は決まり次第お知らせします。</div>
+          )}
+        </section>
 
         <section className="section" id="monthly-venue">
           <div className="section-heading">
