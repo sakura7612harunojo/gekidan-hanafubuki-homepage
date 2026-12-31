@@ -18,7 +18,7 @@ function getCastRoleRank(roleName: string | null | undefined) {
 
   if (role.includes("座長")) return 0;
   if (role.includes("花形")) return 1;
-  if (role.includes("劇団員")) return 2;
+  if (role.includes("劇団員") || role === "大輪の花") return 2;
   if (role.includes("サポート")) return 3;
   if (role.includes("裏方")) return 4;
 
